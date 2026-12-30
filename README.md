@@ -1,6 +1,6 @@
 # Wiki Hole
 
-Explorador visual e interactivo para recorrer temas y sus conexiones en forma de mapa de nodos.
+Explorador visual e interactivo para recorrer enlaces en Wikipedia y sus conexiones en forma de mapa de nodos.
 
 ## Demo en vivo
 Probá el proyecto directamente desde el navegador:

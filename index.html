@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bitcount&display=swap">
+<style>
+  body {
+    background: #cde9ff;
+    color: #000000;
+    font-family: system-ui, sans-serif;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 24px;
+    text-align: center;
+  }
+  input, button {
+    font: inherit;
+    padding: 8px 16px;
+    border: 2px solid #228cb6;
+    border-radius: 16px;
+  }
+  button {
+    background: #9ddbff;
+    color: #000000;
+    cursor: pointer;
+  }
+  button:hover { background: #c7f7ff; }
+  #enlaces {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+#mapa {
+  background: white;
+  border-radius: 16px;
+  width: 90vw;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+  h1 {
+  font-family: "Bitcount", sans-serif;
+  font-size: 80px;
+  color: #3a9dd6;
+  text-shadow: 3px 3px 0 #e7f6ff;
+}
+h1:hover {
+  animation: saltito 1s;
+}
+@keyframes saltito {
+  0%, 100% { transform: translateY(0); }
+  40%      { transform: translateY(-40px) rotate(-2deg); }
+  70%      { transform: translateY(0) rotate(2deg); }
+}
+
+</style>
+<h1>Wiki Hole</h1>
+<button id="button">Empezar</button>
+<input id="tema"></input>
+<p id="mensaje">Busca un tema y explora!</p>
+<div id="enlaces"></div>
+<div id="mapa" style="height: 600px; border: 2px solid #228cb6;"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js"></script>
+
+<script>
+    const boton = document.getElementById("button");
+    const mensaje = document.getElementById("mensaje");
+    const tema = document.getElementById("tema");
+    const caja = document.getElementById("enlaces");
+    const recorrido = [];
+    const puntos = new vis.DataSet();
+    const lineas = new vis.DataSet();
+
+    const opciones = {
+      nodes: {
+        shape: "dot",
+        size: 18,
+        color: { background: "#26C6DA", border: "#0097A7" },
+        borderWidth: 2,
+        font: { size: 16, color: "#14213d" }
+      },
+      edges: {
+        color: "#F5B9CE",
+        width: 2,
+        arrows: "to"
+      }
+    };
+
+    const red = new vis.Network(document.getElementById("mapa"), {nodes: puntos, edges: lineas}, opciones);
+    
+    red.on("click", function (evento) {
+        if (evento.nodes.length > 0) {
+            buscar(evento.nodes[0]);
+        }
+    });
+
+    async function buscar(titulo) {
+        const url = "https://es.wikipedia.org/w/api.php?action=parse&prop=links&redirects=1&format=json&origin=*&page=" + encodeURIComponent(titulo);
+        const respuesta = await fetch(url);
+        const datos = await respuesta.json();
+
+        if (datos.error) {
+            mensaje.textContent = "Pruebe otro nombre.";
+            return;
+        }
+
+        if (!puntos.get(titulo)) {
+            if (recorrido.length === 0) {
+                puntos.add({id: titulo, label: titulo, color: "pink"});
+            }
+            else {
+                puntos.add({id: titulo, label: titulo});
+                lineas.add({from: recorrido[recorrido.length - 1], to: titulo});
+            }
+        }
+        recorrido.push(titulo);
+        mensaje.textContent = recorrido.join(" → ");
+        caja.innerHTML = "";
+
+        const articulos = datos.parse.links.filter(link => link.ns === 0 && "exists" in link);
+
+        articulos.sort(() => Math.random() - 0.5);
+        for (const link of articulos.slice(0, 20)) {
+            const nuevo = document.createElement("button");
+            nuevo.textContent = link["*"];
+            nuevo.onclick = () => buscar(link["*"]);
+            caja.appendChild(nuevo);
+        }
+    }
+
+    boton.onclick = () => {
+        puntos.clear();
+        lineas.clear();
+        recorrido.length = 0;
+        caja.innerHTML = "";
+        buscar(tema.value);
+    };
+</script>
